@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FFD200" />
+    <meta name="description" content="Gemini, GPT, Claude가 함께 기획 회의를 하는 AI 회의실" />
+    <title>AI 기획 회의실</title>
+    <link rel="stylesheet" href="../design/reference/components.css" />
+    <link rel="stylesheet" href="./meeting.css" />
+    <script src="./meeting.js" defer></script>
+  </head>
+  <body class="meeting-page">
+    <header class="room-header">
+      <div class="room-header__title">
+        <p class="room-header__eyebrow">PLANNING ROOM</p>
+        <h1 class="room-title">AI 기획 <span class="roulette-title__accent">회의실</span></h1>
+      </div>
+      <div class="room-header__actions">
+        <a class="ghost-button" href="../index.html">룰렛으로</a>
+        <button class="ghost-button" id="open-settings" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
+          <span>API 키 설정</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="room-layout">
+      <!-- 왼쪽: 안건과 참석자 -->
+      <aside class="room-sidebar" aria-label="회의 준비">
+        <section class="card" aria-labelledby="agenda-heading">
+          <h2 class="card__title" id="agenda-heading"><span class="card__step">1</span>안건</h2>
+          <label class="field">
+            <span class="field__label">무엇을 기획할까요?</span>
+            <textarea id="agenda" rows="3" placeholder="예) '오늘 뭐 하지?' 룰렛에 붙일 다음 기능 기획"></textarea>
+          </label>
+          <label class="field">
+            <span class="field__label">배경 · 목표 · 제약 <small>(선택)</small></span>
+            <textarea id="context" rows="3" placeholder="예) 대상은 20~30대, 2주 안에 혼자 만들 수 있는 규모, 예산 0원"></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span class="field__label">라운드</span>
+              <select id="rounds">
+                <option value="1">1라운드</option>
+                <option value="2">2라운드</option>
+                <option value="3" selected>3라운드</option>
+                <option value="4">4라운드</option>
+                <option value="5">5라운드</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">발언 길이</span>
+              <select id="length">
+                <option value="short">짧게</option>
+                <option value="normal" selected>보통</option>
+                <option value="long">자세히</option>
+              </select>
+            </label>
+          </div>
+          <div class="field-row field-row--checks">
+            <label class="check"><input type="checkbox" id="auto-run" checked /> <span>자동 진행</span></label>
+            <label class="check"><input type="checkbox" id="auto-minutes" checked /> <span>끝나면 회의록 작성</span></label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="members-heading">
+          <h2 class="card__title" id="members-heading"><span class="card__step">2</span>참석자 <small>발언 순서대로</small></h2>
+          <ol class="member-list" id="member-list"></ol>
+          <label class="field">
+            <span class="field__label">서기 (회의록 작성)</span>
+            <select id="secretary"></select>
+          </label>
+        </section>
+      </aside>
+
+      <!-- 오른쪽: 회의 진행 -->
+      <section class="room-main" aria-label="회의 진행">
+        <div class="stage" id="stage" aria-hidden="true">
+          <div class="stage__seats" id="stage-seats"></div>
+          <div class="stage__table">
+            <span class="stage__phase" id="stage-phase">회의 대기 중</span>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <button class="action-button action-button--primary" id="start-button" type="button">회의 시작</button>
+          <button class="action-button" id="next-button" type="button" disabled>다음 발언</button>
+          <button class="action-button" id="pause-button" type="button" disabled>일시정지</button>
+          <button class="action-button" id="minutes-button" type="button" disabled>회의록 작성</button>
+          <span class="control-bar__spacer"></span>
+          <button class="action-button action-button--quiet" id="export-button" type="button" disabled>.md 저장</button>
+          <button class="action-button action-button--quiet" id="reset-button" type="button">새 회의</button>
+        </div>
+
+        <p class="room-status" id="room-status" aria-live="polite">안건을 적고 회의를 시작하세요. 먼저 오른쪽 위에서 API 키를 넣어야 합니다.</p>
+
+        <div class="transcript" id="transcript" role="log" aria-live="off" aria-label="회의 내용">
+          <div class="transcript__empty" id="transcript-empty">
+            <p class="transcript__empty-title">아직 조용한 회의실</p>
+            <p>안건을 정하고 <b>회의 시작</b>을 누르면 참석자들이 차례로 발언합니다.<br />당신은 <b>의장</b>입니다. 언제든 끼어들거나 한 명을 지목해 물어볼 수 있어요.</p>
+          </div>
+        </div>
+
+        <form class="chair-box" id="chair-form">
+          <label class="visually-hidden" for="chair-input">의장 발언</label>
+          <textarea id="chair-input" rows="2" placeholder="의장 발언 — 방향을 바꾸거나 질문을 던지세요 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+          <div class="chair-box__actions">
+            <div class="chair-box__ask" id="ask-buttons"></div>
+            <button class="action-button action-button--primary action-button--small" type="submit">모두에게 발언</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- API 키 설정 -->
+    <dialog class="settings" id="settings-dialog" aria-labelledby="settings-title">
+      <form method="dialog" class="settings__inner" id="settings-form">
+        <div class="settings__head">
+          <h2 id="settings-title">API 키 설정</h2>
+          <button class="icon-button" type="button" id="settings-close" aria-label="닫기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <p class="settings__note">
+          키는 서버를 거치지 않고 이 브라우저에서 각 회사 API로 직접 전송됩니다.
+          공용 컴퓨터에서는 저장하지 마세요. 사용한 만큼 각 계정에 요금이 청구됩니다.
+        </p>
+        <div class="settings__providers" id="provider-fields"></div>
+        <label class="check settings__remember"><input type="checkbox" id="remember-keys" /> <span>이 브라우저에 키 저장 (localStorage)</span></label>
+        <div class="settings__foot">
+          <button class="action-button action-button--quiet action-button--small" type="button" id="clear-keys">키 모두 지우기</button>
+          <button class="action-button action-button--primary action-button--small" type="submit" id="save-keys">저장</button>
+        </div>
+      </form>
+    </dialog>
+
+    <template id="member-template">
+      <li class="member" data-member-id="">
+        <div class="member__head">
+          <span class="member__avatar"></span>
+          <div class="member__id">
+            <strong class="member__name"></strong>
+            <span class="member__line"><span class="member__role-label"></span><span class="member__state">대기</span></span>
+          </div>
+          <div class="member__tools">
+            <button class="icon-button icon-button--tiny" type="button" data-toggle aria-expanded="false" aria-label="역할·모델 편집"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg></button>
+            <button class="icon-button icon-button--tiny" type="button" data-move="-1" aria-label="앞으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg></button>
+            <button class="icon-button icon-button--tiny" type="button" data-move="1" aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+            <label class="switch"><input type="checkbox" data-field="enabled" /><span class="switch__track" aria-hidden="true"></span><span class="visually-hidden">참석</span></label>
+          </div>
+        </div>
+        <div class="member__body">
+          <label class="field field--compact">
+            <span class="field__label">역할</span>
+            <input type="text" data-field="role" />
+          </label>
+          <label class="field field--compact">
+            <span class="field__label">역할 설명</span>
+            <textarea rows="2" data-field="persona"></textarea>
+          </label>
+          <label class="field field--compact">
+            <span class="field__label">모델</span>
+            <input type="text" data-field="model" autocomplete="off" spellcheck="false" />
+          </label>
+        </div>
+      </li>
+    </template>
+
+    <noscript><p class="noscript-message">회의실을 이용하려면 JavaScript를 켜주세요.</p></noscript>
+  </body>
+</html>
