@@ -22,6 +22,15 @@
 - `design/result_images`: 결과 삽화 원본
 - `design/result_movies`: 결과 영상 원본(JPG 포스터와 오류 대체 화면을 함께 사용)
 - `meeting/`: AI 기획 회의실 (`index.html`, `meeting.css`, `meeting.js`)
+- `meeting-3d/`: 3D 회의실. claude.ai에 올려서 쓰는 버전 (`index.html`, `room.js`, `app.js`, `three.min.js`)
+
+## 3D 회의실 (`meeting-3d/`)
+
+API 키 없이 쓰는 회의실입니다. claude.ai에 올린 페이지로 열어야 회의가 됩니다. 파일만 열면 방은 보이지만 AI를 부를 수 없습니다.
+
+- **회의**: 안건을 적고 `회의 시작`을 누르면 GPT, Gemini, Claude 자리의 캐릭터가 차례로 말합니다. 의장은 언제든 끼어들어 묻습니다. 끝나면 결론, 할 일, 걱정거리를 담은 회의록이 나옵니다.
+- **누가 말하나**: Claude는 직접 말합니다. GPT와 Gemini 자리는 처음에 Claude가 대신 말하고, 화면에 그렇게 표시합니다. `진짜 모델`에서 Vercel AI Gateway로 연결하면 두 모델이 직접 말하며, 쓴 만큼 Vercel 크레딧에서 빠집니다.
+- **파일**: `room.js`는 3D 방과 캐릭터, `app.js`는 회의 진행, `three.min.js`는 three.js r160(MIT)입니다.
 
 ## AI 기획 회의실 (`meeting/`)
 

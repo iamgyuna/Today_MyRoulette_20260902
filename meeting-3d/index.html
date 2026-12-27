@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 기획 회의실</title>
+<meta name="claude:search" content="3D 회의실에서 GPT, Gemini, Claude 자리에 앉은 캐릭터 세 명이 안건을 두고 토론하고 회의록을 써 주는 페이지. 사용자는 의장으로 안건을 정하고, 끼어들어 묻고, 결론과 할 일 목록을 받는다. 노란 벽과 큰 창, 원탁이 있는 고층 회의실 모습이다. AI meeting room, brainstorming, planning meeting.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--y:#ffd200;--ink:light-dark(#15141a,#f6f2e6);--bg:light-dark(#fffdf6,#1b1a20);--soft:light-dark(#f3eedd,#29272f);--line:light-dark(#ddd6c0,#3d3a45);--mute:light-dark(#625d50,#b5afa0);
+--gpt:light-dark(#0b7d5e,#4fd6ae);--gemini:light-dark(#2b62d4,#8fb4ff);--claude:light-dark(#b9532a,#ffa27a);--bad:light-dark(#b3261e,#ff9a90);
+--title:"Black Han Sans","Arial Black",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+h1,h2,h3,p,ul,ol{margin:0}
+:focus-visible{outline:3px solid #3f7cf4;outline-offset:2px}
+
+claude-people,claude-comment,claude-share{--claude-color:#15141a;--claude-height:44px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 16px;background:var(--y);color:#15141a}
+h1{font:400 26px/1.2 var(--title);margin-right:auto;white-space:nowrap}
+header button{min-height:44px;padding:0 14px;border:2px solid #15141a;border-radius:12px;background:transparent;font-weight:700;white-space:nowrap}
+header button[aria-pressed=true]{background:#15141a;color:var(--y)}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
+#stage{position:relative;overflow:hidden;background:#d8b98a}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#flat{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:400 28px/1.3 var(--title);background:var(--y);color:#15141a}
+
+#bubble{position:absolute;left:0;top:0;width:max-content;max-width:min(270px,62%);padding:9px 15px;border:3px solid #15141a;border-radius:18px;background:#fff;color:#15141a;font-weight:700;font-size:16px;line-height:1.4;pointer-events:none}
+#bubble::after{content:"";position:absolute;left:calc(var(--tail,50%) - 9px);bottom:-12px;width:14px;height:14px;border:solid #15141a;border-width:0 3px 3px 0;background:#fff;transform:rotate(45deg)}
+#bubble i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:#15141a;animation:hop 1s infinite}
+#bubble i:nth-child(2){animation-delay:.15s}#bubble i:nth-child(3){animation-delay:.3s}
+@keyframes hop{30%{transform:translateY(-5px)}60%{transform:none}}
+
+#deck{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#deck button{min-height:44px;padding:0 18px;border:3px solid #15141a;border-radius:14px;background:#fff;color:#15141a;font-weight:700}
+#deck button.go{background:var(--y)}
+
+#panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:var(--bg);border-left:3px solid #15141a}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav button{flex:1;min-height:48px;border:0;border-bottom:4px solid transparent;background:none;font-weight:700;color:var(--mute)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--y)}
+.view{overflow-y:auto;padding:18px;scrollbar-width:thin;overscroll-behavior:contain}
+
+#lobby{display:grid;gap:16px}
+#lobby label,.lab{font-weight:700;font-size:15px}
+#lobby h2{font:400 30px/1.15 var(--title)}
+textarea,input[type=text]{width:100%;padding:11px 13px;border:2px solid var(--line);border-radius:12px;background:var(--soft);resize:none}
+textarea:focus,input[type=text]:focus{border-color:var(--ink);outline:0}
+#agenda{min-height:86px;margin-top:6px;font-weight:500;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:22px;background:none;font-size:15px}
+.chips button:hover{border-color:var(--ink)}
+.seg{display:flex;margin-top:6px;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg label{flex:1;position:relative;text-align:center;padding:9px 4px;cursor:pointer;line-height:1.35}
+.seg small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.seg input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg label:has(:checked){background:var(--y);color:#15141a}.seg label:has(:checked) small{color:#4a4100}
+.seg label:has(:focus-visible){outline:3px solid #3f7cf4;outline-offset:-3px}
+.big{min-height:60px;border:3px solid #15141a;border-radius:16px;background:var(--y);color:#15141a;font:400 24px/1 var(--title);width:100%}
+.big:disabled{opacity:.5;cursor:default}
+.note{font-size:14px;color:var(--mute);line-height:1.6}
+.link{padding:0;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+
+#log{display:grid;gap:18px;align-content:start}
+.round{text-align:center;font:400 19px/1.3 var(--title);padding-top:4px}
+.turn b.name{font:400 19px/1.2 var(--title);color:var(--c)}
+.turn .via{margin-left:8px;font-size:13px;color:var(--mute)}
+.turn h3{font-size:18px;line-height:1.4;font-weight:900;margin:3px 0 4px}
+.turn p+p{margin-top:.5em}
+.me{justify-self:end;max-width:88%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--y);color:#15141a}
+.me small{display:block;font-weight:700;font-size:13px}
+.err{padding:12px 14px;border:2px solid var(--bad);border-radius:12px}
+.err p{color:var(--bad);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:700}
+
+#say{display:grid;gap:8px;padding:12px 18px 14px;border-top:1px solid var(--line)}
+#say .to{display:flex;gap:6px}
+#say .to label{position:relative;flex:1;text-align:center;font-size:14px;font-weight:700;padding:8px 2px;border:2px solid var(--line);border-radius:10px;cursor:pointer}
+#say .to input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#say .to label:has(:checked){border-color:var(--ink);background:var(--soft)}
+#say .to label:has(:focus-visible){outline:3px solid #3f7cf4}
+#say .line{display:flex;gap:8px}
+#say .line button{flex:none;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:light-dark(#15141a,#ffd200);color:light-dark(#fff,#15141a);font-weight:700}
+
+#minutes{display:grid;gap:22px;align-content:start}
+#minutes .top{margin:-18px -18px 0;padding:22px 18px 24px;background:var(--y);color:#15141a}
+#minutes .top p{font-size:15px;font-weight:500}
+#minutes .top h2{font:400 30px/1.2 var(--title);margin-top:6px}
+#minutes h3{font:400 21px/1.2 var(--title);margin-bottom:8px}
+#minutes li{margin:5px 0}#minutes ul,#minutes ol{padding-left:22px}
+#minutes .tasks{list-style:none;padding:0}
+.tasks li{border-bottom:1px solid var(--line);margin:0!important}
+.tasks label{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:11px 0;cursor:pointer}
+.tasks input{width:22px;height:22px;margin:2px 0 0;accent-color:#15141a}
+.tasks span{font-weight:700}.tasks small{display:block;font-size:14px;color:var(--mute);font-weight:400}
+.tasks :checked~div span{text-decoration:line-through;color:var(--mute)}
+.who{font-weight:900;color:var(--c)}
+.next{display:grid;gap:8px}
+.next button,.past button.open{display:block;width:100%;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:none}
+.next button:hover,.past button.open:hover{border-color:var(--ink)}
+.next small,.past small{display:block;color:var(--mute);font-size:14px}
+.empty{padding:34px 6px;text-align:center;color:var(--mute)}
+.empty b{display:block;font:400 24px/1.3 var(--title);color:var(--ink);margin-bottom:6px}
+.past{display:grid;gap:10px;align-content:start}
+.past b{font-weight:700}
+
+dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;border:3px solid #15141a;border-radius:22px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(21,20,26,.6)}
+dialog h2{font:400 28px/1.2 var(--title);margin-bottom:10px}
+dialog ol{padding-left:22px;margin:14px 0}dialog li{margin:8px 0}
+#cstate{margin-top:14px;font-weight:700;min-height:26px}#cstate.bad{color:var(--bad)}#cstate a{color:inherit}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;padding:12px 20px;border-radius:14px;background:#15141a;color:#fff;font-weight:700;max-width:calc(100% - 32px)}
+
+@media(max-width:979px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(230px,43%) minmax(0,1fr)}#panel{border-left:0;border-top:3px solid #15141a}}
+@media(max-width:560px){header{padding:6px 12px;gap:6px}h1{font-size:21px}header button{padding:0 10px;font-size:14px}.view{padding:14px}.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding-inline:14px;scrollbar-width:none}.chips button{flex:none}#start{position:sticky;bottom:0}#lobby{gap:12px}#minutes .top{margin:-14px -14px 0;padding:18px 14px 20px}#say{padding:10px 14px 12px}#bubble{font-size:15px}#deck{bottom:8px}#deck button{padding:0 13px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){#bubble i{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI 기획 회의실</h1>
+  <button id="voice" type="button" aria-pressed="false" hidden>목소리</button>
+  <button id="real" type="button" aria-pressed="false" hidden>진짜 모델</button>
+  <claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share>
+</header>
+
+<main>
+  <section id="stage" aria-label="회의실">
+    <canvas id="scene" role="img" aria-label="노란 벽과 큰 창이 있는 회의실. 원탁에 GPT, Gemini, Claude 캐릭터가 앉아 있다."></canvas>
+    <div id="flat" hidden>이 브라우저는 3D를 그리지 못합니다.<br>회의는 그대로 할 수 있어요.</div>
+    <div id="bubble" hidden></div>
+    <div id="deck">
+      <button id="pause" type="button" hidden>잠깐 멈춤</button>
+      <button id="wrap" type="button" hidden>회의록 쓰기</button>
+      <button id="look" type="button">칠판 보기</button>
+      <button id="fresh" type="button" hidden>새 회의</button>
+    </div>
+  </section>
+
+  <section id="panel" aria-label="회의 내용">
+    <nav role="tablist">
+      <button id="tab-talk" type="button" role="tab" aria-selected="true">회의</button>
+      <button id="tab-minutes" type="button" role="tab" aria-selected="false">회의록</button>
+      <button id="tab-past" type="button" role="tab" aria-selected="false">지난 회의</button>
+    </nav>
+
+    <div class="view" id="view-talk" role="tabpanel" aria-labelledby="tab-talk">
+      <form id="lobby">
+        <h2>오늘은 무엇을 정할까요?</h2>
+        <div>
+          <label for="agenda">안건</label>
+          <textarea id="agenda" maxlength="600"></textarea>
+          <div class="chips" id="chips" aria-label="안건 예시"></div>
+        </div>
+        <div>
+          <span class="lab" id="depth-lab">회의 길이</span>
+          <div class="seg" role="radiogroup" aria-labelledby="depth-lab">
+            <label><input type="radio" name="depth" id="depth-1" value="1">짧게<small>한 바퀴</small></label>
+            <label><input type="radio" name="depth" id="depth-2" value="2">보통<small>두 바퀴</small></label>
+            <label><input type="radio" name="depth" id="depth-3" value="3">깊게<small>세 바퀴</small></label>
+          </div>
+        </div>
+        <button class="big" id="start" type="submit">회의 시작</button>
+        <p class="note" id="who-note"></p>
+      </form>
+      <div id="log" hidden></div>
+    </div>
+
+    <div class="view" id="view-minutes" role="tabpanel" aria-labelledby="tab-minutes" hidden></div>
+    <div class="view past" id="view-past" role="tabpanel" aria-labelledby="tab-past" hidden></div>
+
+    <form id="say" hidden>
+      <div class="to" role="radiogroup" aria-label="누구에게 말할까요">
+        <label><input type="radio" name="to" id="to-all" value="" checked>모두에게</label>
+        <label><input type="radio" name="to" id="to-gpt" value="gpt">GPT</label>
+        <label><input type="radio" name="to" id="to-gemini" value="gemini">Gemini</label>
+        <label><input type="radio" name="to" id="to-claude" value="claude">Claude</label>
+      </div>
+      <div class="line">
+        <input type="text" id="chair" autocomplete="off" maxlength="500" aria-label="의장 발언" placeholder="의장님, 한마디 하세요">
+        <button type="submit">말하기</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<dialog id="connect" aria-labelledby="connect-title">
+  <h2 id="connect-title">진짜 GPT와 Gemini 부르기</h2>
+  <p>지금은 두 자리를 Claude가 대신 맡고 있습니다. Vercel 계정을 거치면 진짜 GPT와 Gemini가 직접 말합니다.</p>
+  <ol>
+    <li>Vercel의 AI Gateway 화면에서 카드를 한 번 등록합니다.</li>
+    <li>아래 <b>연결해 보기</b>를 누릅니다.</li>
+  </ol>
+  <p class="note">쓴 만큼 Vercel 크레딧에서 빠집니다. 보통 길이의 회의 한 번에 100~200원쯤으로 어림합니다.</p>
+  <p id="cstate" role="status"></p>
+  <div class="row">
+    <button class="btn" id="try" type="button" style="background:#ffd200;color:#15141a;border-color:#15141a">연결해 보기</button>
+    <button class="btn" id="unplug" type="button" hidden>Claude 대역으로 돌아가기</button>
+    <button class="btn" id="connect-close" type="button">닫기</button>
+  </div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <h2 id="confirm-text">새 회의를 열까요?</h2>
+  <p>지금 회의는 ‘지난 회의’에 남겨 둡니다.</p>
+  <div class="row">
+    <button class="btn" id="confirm-yes" type="button" style="background:#ffd200;color:#15141a;border-color:#15141a">새 회의 열기</button>
+    <button class="btn" id="confirm-no" type="button">계속하기</button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="three.min.js"></script>
+<script src="room.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
